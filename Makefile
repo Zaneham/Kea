@@ -1,6 +1,6 @@
 # ---- Kea RTOS — Build System ----
 # Cross-compiles for RISC-V, runs on QEMU virt.
-# If this Makefile scares you, the code will terrify you.
+# If this Makefile scares you, the code will terrify you. Jokes!
 
 CC      = riscv64-unknown-elf-gcc
 AS      = riscv64-unknown-elf-gcc
