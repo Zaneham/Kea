@@ -70,10 +70,10 @@ int main(void)
     SPNINIT(&CNTLCK);
     SHRCNT = 0;
 
-    /* Create demo tasks */
-    TSKCRT(TASKA, 0);
-    TSKCRT(TASKB, 0);
-    UARTPS("  tasks:   2 created\n");
+    /* Create demo tasks — different priorities to exercise scheduler */
+    TSKCRT(TASKA, PRIOHI);
+    TSKCRT(TASKB, PRIDFLT);
+    UARTPS("  tasks:   2 created (A=PRIOHI, B=PRIDFLT)\n");
 
     /* Arm timer for preemption */
     TMRINIT();

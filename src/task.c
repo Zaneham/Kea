@@ -1,5 +1,6 @@
 /* ---- Kea RTOS — Task Scheduler ---- */
-/*  Round-robin preemptive scheduler with fixed task pool.     */
+/*  Priority-based preemptive scheduler with fixed task pool.  */
+/*  Lowest TPRIO wins. Equal priority gets round-robin.        */
 /*  No malloc. No priority inversion. No drama.               */
 
 #include "task.h"
@@ -70,36 +71,56 @@ int TSKCRT(void (*entry)(void), uint8_t prio)
     return i;
 }
 
-/* ---- SCHRUN — Round-Robin Scheduler ---- */
-/*  Called from timer interrupt. Picks the next TSREADY task.  */
-/*  If nobody's ready, stays on current. Life goes on.        */
+/* ---- SCHRUN — Priority Scheduler ---- */
+/*  Lowest TPRIO wins. If you're not the most urgent task,     */
+/*  sit down and wait your turn. Equal priority gets           */
+/*  round-robin so nobody throws a tantrum.                    */
 void SCHRUN(void)
 {
+    int i;
+    int best    = -1;
+    uint16_t bestpr = (uint16_t)(PRILOW + 1U); /* worse than any real prio */
+
+    /* No tasks? Go home. */
     if (TCNT == 0) {
-        return;                 /* no tasks, nothing to do     */
+        return;
     }
 
-    /* Mark current as ready (if it was running) */
+    /* Back of the line, mate */
     if (CURTSK >= 0 && CURTSK < TCBMAX) {
         if (TCBPOOL[CURTSK].TSTATE == TSRUN) {
             TCBPOOL[CURTSK].TSTATE = TSREADY;
         }
     }
 
-    /* Scan forward for next ready task (bounded) */
-    int next = (CURTSK + 1) % TCBMAX;
-    int i;
+    /* Who's the most important person in the room? (bounded) */
     for (i = 0; i < TCBMAX; i++) {
-        if (TCBPOOL[next].TSTATE == TSREADY) {
-            TCBPOOL[next].TSTATE = TSRUN;
-            CURTSK = next;
-            return;
+        uint8_t pr;
+        if (TCBPOOL[i].TSTATE != TSREADY) {
+            continue;
         }
-        next = (next + 1) % TCBMAX;
+        pr = TCBPOOL[i].TPRIO;
+
+        if ((uint16_t)pr < bestpr) {
+            /* You outrank everyone. Congratulations. */
+            best   = i;
+            bestpr = (uint16_t)pr;
+        } else if ((uint16_t)pr == bestpr) {
+            /* Same rank — take turns like adults.             */
+            /* Whoever's next after CURTSK wins the tiebreak.  */
+            int dist_new  = (i    - CURTSK - 1 + TCBMAX) % TCBMAX;
+            int dist_best = (best - CURTSK - 1 + TCBMAX) % TCBMAX;
+            if (dist_new < dist_best) {
+                best = i;
+            }
+        }
     }
 
-    /* Nobody ready. Keep current if valid. */
-    if (CURTSK >= 0 && CURTSK < TCBMAX) {
+    /* Crown the winner. If nobody showed up, keep the old king. */
+    if (best >= 0) {
+        TCBPOOL[best].TSTATE = TSRUN;
+        CURTSK = best;
+    } else if (CURTSK >= 0 && CURTSK < TCBMAX) {
         TCBPOOL[CURTSK].TSTATE = TSRUN;
     }
 }

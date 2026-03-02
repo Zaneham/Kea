@@ -10,6 +10,11 @@
 #define TCBMAX    16            /* max tasks in pool           */
 #define STKSZ     4096          /* per-task stack bytes         */
 
+/* ---- Priority Equates (EQU) ---- */
+#define PRIOHI 0    /* she's in a rush (highest priority)*/
+#define PRIDFLT 128 /*default priority*/
+#define PRILOW 255 /*lowest/ idle tier*/
+
 /* ---- Task States (EQU) ---- */
 #define TSFREE    0             /* slot unused                 */
 #define TSREADY   1             /* ready to run                */
